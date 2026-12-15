@@ -106,6 +106,15 @@ const APPS = [
     enabled: true,
     color: '#E8436B',
     description: 'どっちの ゲートで ふえるかな'
+  },
+  {
+    id: 'golf',
+    name: 'ちいさな ミニゴルフ',
+    emoji: '⛳',
+    url: 'apps/golf/',
+    enabled: true,
+    color: '#43A047',
+    description: 'ひっぱって カップに いれよう'
   }
   // 将来のアプリはここに追加してください
   // enabled: false にすると非表示になります
