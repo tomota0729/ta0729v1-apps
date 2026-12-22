@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#6B4A2B">
+  <title>ちいさな ミニゴルフ</title>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #6B4A2B;
+      font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; color: #3a2a1a;
+      user-select: none; -webkit-user-select: none; touch-action: none; }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+    .hud { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; display: flex;
+      align-items: center; gap: 6px; padding: 8px 10px; pointer-events: none; }
+    .hud > * { pointer-events: auto; }
+    .chip { background: #fffaf0ee; border-radius: 999px; padding: 6px 11px; font-weight: 800;
+      font-size: 15px; box-shadow: 0 3px 0 #0003; white-space: nowrap; }
+    .chip b { color: #d2462f; font-size: 19px; }
+    .btn-round { width: 42px; height: 42px; border-radius: 50%; border: none; background: #fffaf0;
+      font-size: 20px; box-shadow: 0 3px 0 #0003; cursor: pointer; }
+    .spacer { flex: 1; }
+    .panel { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: #0006; padding: 20px; }
+    .panel[hidden] { display: none; }
+    .card { background: #fffaf0; border-radius: 24px; padding: 24px 22px; max-width: 380px; width: 100%;
+      text-align: center; box-shadow: 0 8px 0 #0004; }
+    .card h1 { margin: 4px 0 8px; font-size: 30px; color: #2e7d32; }
+    .card h2 { margin: 4px 0 6px; font-size: 32px; color: #d2462f; }
+    .card p { margin: 6px 0; font-size: 16px; line-height: 1.6; }
+    .go { margin-top: 14px; border: none; border-radius: 999px; padding: 14px 38px; font: inherit;
+      font-size: 22px; font-weight: 800; color: #fff; background: #43a047; box-shadow: 0 5px 0 #2e7d32;
+      cursor: pointer; }
+    .go:active { transform: translateY(3px); box-shadow: 0 2px 0 #2e7d32; }
+    .go.sub { background: #8d6e63; box-shadow: 0 5px 0 #5d4037; font-size: 17px; padding: 10px 24px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 15px; }
+    th, td { padding: 5px 2px; border-bottom: 1px dashed #c8b89a; }
+    td.good { color: #1e88e5; font-weight: 800; } td.bad { color: #c62828; }
+    .big { font-size: 46px; line-height: 1; margin: 6px 0; }
+    .stars { font-size: 30px; letter-spacing: 4px; }
+  </style>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+
+  <div class="hud" id="hud" hidden>
+    <button class="btn-round" onclick="location.href='../../'" aria-label="ホームへ">🏠</button>
+    <span class="chip">ホール <b id="h-hole">1</b>/<span id="h-total">6</span></span>
+    <span class="chip">パー <span id="h-par">2</span></span>
+    <span class="spacer"></span>
+    <span class="chip">うった <b id="h-stroke">0</b></span>
+    <button class="btn-round" id="btn-snd" aria-label="おと">🔊</button>
+  </div>
+
+  <section class="panel" id="p-title">
+    <div class="card">
+      <div class="big">⛳</div>
+      <h1>ちいさな ミニゴルフ</h1>
+      <p>ボールを <b>うしろに ひっぱって</b><br>はなすと とんでいくよ！</p>
+      <p>すくない かいすうで<br>カップに いれよう</p>
+      <button class="go" id="btn-start">スタート</button>
+      <p id="best" style="font-size:14px;color:#8d6e63"></p>
+      <button class="go sub" onclick="location.href='../../'">🏠 もどる</button>
+    </div>
+  </section>
+
+  <section class="panel" id="p-hole" hidden>
+    <div class="card">
+      <div class="big" id="r-emoji">🎉</div>
+      <h2 id="r-name">パー</h2>
+      <p id="r-detail"></p>
+      <button class="go" id="btn-next">つぎの ホールへ</button>
+    </div>
+  </section>
+
+  <section class="panel" id="p-end" hidden>
+    <div class="card">
+      <div class="big">🏆</div>
+      <h2>ぜんぶ おわり！</h2>
+      <div class="stars" id="e-stars"></div>
+      <table id="e-table"></table>
+      <p id="e-msg"></p>
+      <button class="go" id="btn-again">もういちど</button><br>
+      <button class="go sub" onclick="location.href='../../'">🏠 もどる</button>
+    </div>
+  </section>
+
+  <script src="game.js?v=1"></script>
+</body>
+</html>
