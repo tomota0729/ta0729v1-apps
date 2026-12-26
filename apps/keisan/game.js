@@ -33,13 +33,27 @@ const MODES = {
   mix: { emoji: '🔀', name: 'ミックス', ruby: 'みっくす',  sym: '＋－' }
 };
 const MODE_ORDER = ['add', 'sub', 'mix'];
+// 九九（かけざん）は レベルの かわりに「だん」を えらぶ
+Object.assign(MODES, {
+  k1: { emoji: '✖️', name: '2〜5のだん', ruby: 'にからごのだん', sym: '×' },
+  k2: { emoji: '✖️', name: '6〜9のだん', ruby: 'ろくからくのだん', sym: '×' },
+  k3: { emoji: '✖️', name: 'ぜんぶの だん', ruby: 'ぜんぶのだん', sym: '×' }
+});
+const KUKU_ORDER = ['k1', 'k2', 'k3'];
+const modesFor = lv => (lv === 9 ? KUKU_ORDER : MODE_ORDER);
 
 // ---- レベル設定 ----
 const LEVELS = {
+  // 番号は 記録の キー。レベル1は 前と おなじ 中身なので 記録を そのまま つかう
   1: { label: 'レベル1', desc: { add: '1けた ＋ 1けた', sub: '1けた － 1けた', mix: 'たしざん・ひきざん' } },
-  2: { label: 'レベル2', desc: { add: '10〜20 ＋ 1けた', sub: '10〜20 － 1けた', mix: '10〜20 の ミックス' } }
+  3: { label: 'レベル2', desc: { add: 'くりあがり（8＋5）', sub: 'くりさがり（13－5）', mix: 'くりあがり・くりさがり' } },
+  4: { label: 'レベル3', desc: { add: '2けた＋1けた（34＋5・30＋20）', sub: '2けた－1けた（47－3・50－20）', mix: 'くりあがり なしの ミックス' } },
+  5: { label: 'レベル4', desc: { add: '2けた＋1けた くりあがり（27＋8）', sub: '2けた－1けた くりさがり（32－5）', mix: 'くりあがり ありの ミックス' } },
+  6: { label: 'レベル5', desc: { add: '2けた＋2けた（36＋47）', sub: '2けた－2けた（72－38）', mix: '2けた どうしの ミックス' } },
+  9: { label: 'くく', desc: { k1: '2・3・4・5 の だん', k2: '6・7・8・9 の だん', k3: '1〜9 の だん ぜんぶ' } }
 };
-const LEVEL_ORDER = [1, 2];
+const LEVEL_ORDER = [1, 3, 4, 5, 6, 9];
+const lvLabel = lv => (LEVELS[lv] ? LEVELS[lv].label : 'レベル' + lv);
 let currentLevel = 1;
 
 // ---- もんだいの かず ----
@@ -88,7 +102,7 @@ function saveRecords(rec) {
 function renderRecords() {
   const rec = loadRecords();
   const list = $('recordList');
-  const rows = MODE_ORDER
+  const rows = modesFor(currentLevel)
     .filter(m => rec.best[recKey(currentLevel, m, currentCount)] != null)
     .map(m => `
       <div class="record-row">
@@ -137,7 +151,7 @@ function buildCountRow() {
 function buildModeGrid() {
   const grid = $('modeGrid');
   grid.innerHTML = '';
-  MODE_ORDER.forEach(m => {
+  modesFor(currentLevel).forEach(m => {
     const mode = MODES[m];
     const btn = document.createElement('button');
     btn.className = 'mode-btn';
@@ -164,23 +178,35 @@ function initModeSelect() {
 function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 
 function genProblem(mode, level) {
+  // 九九
+  if (mode === 'k1' || mode === 'k2' || mode === 'k3') {
+    const a = mode === 'k1' ? rand(2, 5) : mode === 'k2' ? rand(6, 9) : rand(1, 9), b = rand(1, 9);
+    return { a, b, sym: '×', ans: a * b };
+  }
   let op = mode;
   if (mode === 'mix') op = Math.random() < 0.5 ? 'add' : 'sub';
-
-  let a, b, ans, sym;
-  if (op === 'add') {
-    a = rand(level === 2 ? 10 : 0, level === 2 ? 20 : 9); b = rand(0, 9);
-    ans = a + b; sym = '＋';
-  } else {
-    if (level === 2) {
-      a = rand(10, 20); b = rand(0, 9);           // a≥10>b なので必ず0以上
-    } else {
-      a = rand(0, 9); b = rand(0, 9);
-      if (b > a) { const t = a; a = b; b = t; }   // 大きい数－小さい数（マイナスにしない）
-    }
-    ans = a - b; sym = '－';
+  let a, b;
+  const add = op === 'add';
+  if (level === 3) {                      // くりあがり・くりさがり（1年）
+    if (add) { do { a = rand(2, 9); b = rand(2, 9); } while (a + b < 11); }
+    else { do { a = rand(11, 18); b = rand(2, 9); } while (a % 10 >= b); }
+  } else if (level === 4) {               // 2けた±1けた・くりあがり なし ／ なんじゅう±なんじゅう
+    if (Math.random() < 0.3) {
+      if (add) { a = rand(1, 8) * 10; b = rand(1, 9 - a / 10) * 10; }
+      else { a = rand(2, 9) * 10; b = rand(1, a / 10 - 1) * 10; }
+    } else if (add) { do { a = rand(10, 89); b = rand(1, 9); } while (a % 10 + b > 9); }
+    else { do { a = rand(11, 99); b = rand(1, 9); } while (a % 10 < b); }
+  } else if (level === 5) {               // 2けた±1けた・くりあがり あり（2年）
+    if (add) { do { a = rand(11, 89); b = rand(2, 9); } while (a % 10 + b < 10 || a + b > 99); }
+    else { do { a = rand(20, 99); b = rand(2, 9); } while (a % 10 >= b); }
+  } else if (level === 6) {               // 2けた±2けた（こたえは 99まで）
+    if (add) { do { a = rand(10, 89); b = rand(10, 89); } while (a + b > 99); }
+    else { do { a = rand(20, 99); b = rand(10, 89); } while (b >= a); }
+  } else {                                // レベル1：1けた どうし（0も でる）
+    a = rand(0, 9); b = rand(0, 9);
+    if (!add && b > a) { const t = a; a = b; b = t; }   // マイナスに しない
   }
-  return { a, b, sym, ans };
+  return add ? { a, b, sym: '＋', ans: a + b } : { a, b, sym: '－', ans: a - b };
 }
 
 // ---- カウントダウン ----
@@ -328,7 +354,8 @@ function saveResult(mode, level, count, time) {
   rec.history.push(entry);
   // レベル×もんだい数ごとにタイムの速い順で上位30件だけ保持（ランキングが安定する）
   const kept = [];
-  LEVEL_ORDER.forEach(lv => {
+  // 前の レベル2 などの 記録も けさずに のこす
+  [...new Set([...LEVEL_ORDER, ...rec.history.map(h => h.level)])].forEach(lv => {
     COUNT_ORDER.forEach(n => {
       kept.push(...rec.history.filter(h => h.level === lv && countOf(h) === n).sort((a, b) => a.time - b.time).slice(0, 30));
     });
@@ -371,7 +398,7 @@ function renderRanking(currentEntry) {
         </div>`;
     }).join('');
   }
-  box.innerHTML = `<div class="ranking-title">🏆 レベル${lvl}・${cnt}もん ランキング トップ5</div>${rows}`;
+  box.innerHTML = `<div class="ranking-title">🏆 ${lvLabel(lvl)}・${cnt}もん ランキング トップ5</div>${rows}`;
 }
 
 // ---- 結果 ----
@@ -391,7 +418,7 @@ function showSuccess(time, entry, rank) {
   const avg = (time / G.count).toFixed(1);
   const rankText = rank >= 1 ? `<div>ランキング <b>${rank}</b> い</div>` : '';
   $('resultStats').innerHTML = `
-    <div>レベル${G.level}　${MODES[G.mode].emoji} ${MODES[G.mode].name}モード　${G.count}もん</div>
+    <div>${lvLabel(G.level)}　${MODES[G.mode].emoji} ${MODES[G.mode].name}${G.level === 9 ? '' : 'モード'}　${G.count}もん</div>
     <div>🎯 ノーミスでクリア！</div>
     <div>1もんへいきん <b>${avg}</b> びょう</div>
     ${rankText}
@@ -406,7 +433,7 @@ function showFailure(failedQ, time) {
   $('newRecord').style.display = 'none';
   $('resultTime').textContent = 'ざんねん！';
   $('resultStats').innerHTML = `
-    <div>レベル${G.level}　${MODES[G.mode].emoji} ${MODES[G.mode].name}モード　${G.count}もん</div>
+    <div>${lvLabel(G.level)}　${MODES[G.mode].emoji} ${MODES[G.mode].name}${G.level === 9 ? '' : 'モード'}　${G.count}もん</div>
     <div><b>${failedQ}</b> もんめで まちがえたよ</div>
     <div>ここまで ${time.toFixed(1)} びょう</div>
     <div style="margin-top:6px; color:#888; font-size:0.9rem">ノーミスで${G.count}もんクリアをめざそう！</div>

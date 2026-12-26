@@ -414,3 +414,7 @@ body {
   .problem-text { font-size: 2.4rem; }
   .num-btn { height: 52px; font-size: 1.4rem; }
 }
+
+/* レベルが 6つ（レベル1〜5・くく）なので 3れつ × 2だん */
+.level-row.lv-grid { display: grid; grid-template-columns: repeat(3, 1fr); }
+.level-row.lv-grid .level-btn { padding: 10px 4px; font-size: 1.05rem; }

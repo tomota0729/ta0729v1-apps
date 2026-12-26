@@ -11,33 +11,56 @@ const GATE = (() => {
   const text = op => op.map((t, i) => (i === 0 && t >= 0 ? '' : t >= 0 ? '＋' : '−') + Math.abs(t)).join('');
   // マイナスの ゲート（−3−4 など、こたえが マイナス）は その ぶんだけ なかまが へる
   const eff = op => sum(op);
-  // マイナスの式を作る（かんたん：−1けた−1けた ／ ふつう：−2けた−1けた ／ むずかしい：3つ）
+  // マイナスの式を作る（こたえが マイナス。その ぶんだけ なかまが へる）
   function negOp(diff, type) {
-    let op;
-    if (diff === 0) op = [-ri(1, 9), -ri(1, 9)];
-    else if (diff === 1) op = [-ri(10, 19), -ri(1, 9)];
+    let op, a, b;
+    if (diff === 0) { do { a = ri(1, 9); b = ri(1, 9); } while (a + b > 10); op = [-a, -b]; }          // −3−4（10まで）
+    else if (diff === 1) { do { a = ri(2, 9); b = ri(2, 9); } while (a + b < 11); op = [-a, -b]; }     // −8−5（くりあがり）
+    else if (diff === 2) { do { a = ri(10, 30); b = ri(1, 9); } while (a % 10 + b > 9); op = [-a, -b]; } // −23−4
+    else if (diff === 3) { do { a = ri(11, 30); b = ri(2, 9); } while (a % 10 + b < 10); op = [-a, -b]; } // −17−6
+    else if (diff === 4) { op = [-ri(10, 25), -ri(10, 19)]; }                                           // −18−12
     else if (type === 2 && Math.random() < .5) op = [-ri(5, 9), ri(1, 4), -ri(1, 9)];
-    else op = [-ri(1, 9), -ri(1, 9), -ri(1, 9)];
+    else op = [-ri(1, 9), -ri(1, 9), -ri(1, 9)];                                                        // 3つ
     op.neg = true;
     return op;
   }
 
   const TYPES = ['たしざん', 'ひきざん', 'みっくす'];
-  const DIFFS = ['かんたん', 'ふつう', 'むずかしい'];
+  const DIFFS = ['レベル1', 'レベル2', 'レベル3', 'レベル4', 'レベル5', 'レベル6'];
+  const DIFF_DESC = ['10までの けいさん（5＋3・9−4）', 'くりあがり・くりさがり（8＋5・13−5）', '2けたと 1けた（34＋5・47−3）',
+    '2けたと 1けた くりあがり（27＋8・32−5）', '2けた どうし（36＋47・72−38）', '3つの かず（6＋4−3）'];
 
   // たしざん / ひきざん の式を1つ作る
   function makeOp(kind, diff) {
-    if (diff === 0) {                       // かんたん：1けた どうし
-      if (kind === 'add') return [ri(1, 9), ri(1, 9)];
-      const a = ri(2, 9); return [a, -ri(1, a - 1)];
+    let a, b;
+    const add = kind === 'add';
+    if (diff === 0) {                       // レベル1：10まで
+      if (add) { do { a = ri(1, 9); b = ri(1, 9); } while (a + b > 10); return [a, b]; }
+      a = ri(2, 10); return [a, -ri(1, a - 1)];
     }
-    if (diff === 1) {                       // ふつう：2けたと 1けた
-      if (kind === 'add') return [ri(10, 19), ri(1, 9)];
-      const a = ri(10, 19); return [a, -ri(1, 9)];
+    if (diff === 1) {                       // レベル2：くりあがり・くりさがり（1年）
+      if (add) { do { a = ri(2, 9); b = ri(2, 9); } while (a + b < 11); return [a, b]; }
+      do { a = ri(11, 18); b = ri(2, 9); } while (a % 10 >= b); return [a, -b];
     }
-    // むずかしい：A＋B＋C など 3つ
-    if (kind === 'add') return [ri(1, 9), ri(1, 9), ri(1, 9)];
-    if (kind === 'sub') { const a = ri(10, 19); return [a, -ri(1, 9), -ri(1, 9)]; }
+    if (diff === 2) {                       // レベル3：2けた±1けた くりあがり なし（なんじゅう±なんじゅう も）
+      if (Math.random() < 0.3) {
+        if (add) { a = ri(1, 8) * 10; return [a, ri(1, 9 - a / 10) * 10]; }
+        a = ri(2, 9) * 10; return [a, -ri(1, a / 10 - 1) * 10];
+      }
+      if (add) { do { a = ri(10, 89); b = ri(1, 9); } while (a % 10 + b > 9); return [a, b]; }
+      do { a = ri(11, 99); b = ri(1, 9); } while (a % 10 < b); return [a, -b];
+    }
+    if (diff === 3) {                       // レベル4：2けた±1けた くりあがり あり（2年）
+      if (add) { do { a = ri(11, 89); b = ri(2, 9); } while (a % 10 + b < 10 || a + b > 99); return [a, b]; }
+      do { a = ri(20, 99); b = ri(2, 9); } while (a % 10 >= b); return [a, -b];
+    }
+    if (diff === 4) {                       // レベル5：2けた±2けた（こたえは 99まで）
+      if (add) { do { a = ri(10, 89); b = ri(10, 89); } while (a + b > 99); return [a, b]; }
+      do { a = ri(20, 99); b = ri(10, 89); } while (b >= a); return [a, -b];
+    }
+    // レベル6：A＋B＋C など 3つ
+    if (add) return [ri(1, 9), ri(1, 9), ri(1, 9)];
+    if (kind === 'sub') { a = ri(10, 19); return [a, -ri(1, 9), -ri(1, 9)]; }
     return Math.random() < .5 ? [ri(2, 9), ri(1, 9), -ri(1, 9)] : [ri(5, 9), -ri(1, 4), ri(1, 9)];
   }
 
@@ -50,7 +73,7 @@ const GATE = (() => {
     if (type === 0) return [makeOp('add', diff), makeOp('add', diff)];
     if (type === 1) return [makeOp('sub', diff), makeOp('sub', diff)];
     // みっくす：A＋B と C−B が まざる（むずかしいは 3つの まぜた式も）
-    if (diff === 2 && Math.random() < .5) return [makeOp('mix', 2), makeOp(Math.random() < .5 ? 'add' : 'sub', 2)];
+    if (diff === 5 && Math.random() < .5) return [makeOp('mix', 5), makeOp(Math.random() < .5 ? 'add' : 'sub', 5)];
     return [makeOp('add', diff), makeOp('sub', diff)];
   }
 
@@ -62,7 +85,7 @@ const GATE = (() => {
 
   // 7つのゲートとボスを作る
   function makeStage(type, diff, count = COUNT) {
-    const start = STARTS[type];
+    const start = STARTS[type] + (diff >= 2 && diff <= 4 ? 20 : 0);   // 2けたの レベルは へる かずも 大きいので 多めに
     for (let tries = 0; tries < 1000; tries++) {
       const gates = [];
       let lo = start;
@@ -95,7 +118,7 @@ const GATE = (() => {
     throw new Error('stage');
   }
 
-  return { COUNT, START, STARTS, TYPES, DIFFS, sum, eff, text, okOp, makeStage };
+  return { COUNT, START, STARTS, TYPES, DIFFS, DIFF_DESC, sum, eff, text, okOp, makeStage };
 })();
 
 if (typeof module !== 'undefined') module.exports = GATE;
@@ -246,7 +269,7 @@ if (typeof document !== 'undefined') (() => {
   let flash = null;                        // えらんだ パネルの ひかり {i, side, t}
   let adv = 0, knock = 0, bossFall = 0;    // ボス戦の うごき
 
-  try { ty = +(localStorage.getItem('gate_ty') ?? 0) % 3; df = +(localStorage.getItem('gate_df') ?? 0) % 3; sp = +(localStorage.getItem('gate_len') ?? 0) % 3; } catch (e) {}
+  try { ty = +(localStorage.getItem('gate_ty') ?? 0) % 3; df = +(localStorage.getItem('gate_lv') ?? 0) % 6; sp = +(localStorage.getItem('gate_len') ?? 0) % 3; } catch (e) {}
 
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -955,7 +978,7 @@ if (typeof document !== 'undefined') (() => {
     const lab = op => op.neg ? `${GATE.text(op)} → ${-GATE.sum(op)}にん へる` : `${GATE.text(op)} ＝ ${GATE.sum(op)}`;
     $('res-log').innerHTML = log.map(e => `<li class="${e.good ? '' : 'ng'}">${lab(e.mine)}　${e.good ? '○' : '× （' + lab(e.other) + ' の ほうが よかった）'}</li>`).join('');
     try {
-      const key = 'gate_best_' + stage.key;
+      const key = 'gate_best2_' + stage.key;
       if (stars > +(localStorage.getItem(key) || 0)) localStorage.setItem(key, stars);
     } catch (e) {}
     $('result').hidden = false;
@@ -987,9 +1010,10 @@ if (typeof document !== 'undefined') (() => {
   function renderTitle() {
     document.querySelectorAll('#ty button').forEach(b => b.classList.toggle('on', +b.dataset.v === ty));
     document.querySelectorAll('#lv button').forEach(b => b.classList.toggle('on', +b.dataset.v === df));
+    $('lvdesc').textContent = GATE.DIFF_DESC[df];
     document.querySelectorAll('#sp button').forEach(b => b.classList.toggle('on', +b.dataset.v === sp));
     let s = '';
-    try { const v = +(localStorage.getItem(`gate_best_${ty}_${df}_${LENS[sp]}`) || 0); s = v ? `${GATE.TYPES[ty]}・${GATE.DIFFS[df]}・${LENS[sp]}もん ${'★'.repeat(v)}` : ''; } catch (e) {}
+    try { const v = +(localStorage.getItem(`gate_best2_${ty}_${df}_${LENS[sp]}`) || 0); s = v ? `${GATE.TYPES[ty]}・${GATE.DIFFS[df]}・${LENS[sp]}もん ${'★'.repeat(v)}` : ''; } catch (e) {}
     $('best').textContent = s ? 'きろく：' + s : '';
   }
 
@@ -1010,7 +1034,7 @@ if (typeof document !== 'undefined') (() => {
     else if (e.key === 'ArrowUp' || e.key === ' ') boost = 0.7; else return;
   });
   document.querySelectorAll('#ty button').forEach(b => b.addEventListener('click', () => { ty = +b.dataset.v; Snd.tap(); try { localStorage.setItem('gate_ty', ty); } catch (e) {} renderTitle(); }));
-  document.querySelectorAll('#lv button').forEach(b => b.addEventListener('click', () => { df = +b.dataset.v; Snd.tap(); try { localStorage.setItem('gate_df', df); } catch (e) {} renderTitle(); }));
+  document.querySelectorAll('#lv button').forEach(b => b.addEventListener('click', () => { df = +b.dataset.v; Snd.tap(); try { localStorage.setItem('gate_lv', df); } catch (e) {} renderTitle(); }));
   document.querySelectorAll('#sp button').forEach(b => b.addEventListener('click', () => { sp = +b.dataset.v; Snd.tap(); try { localStorage.setItem('gate_len', sp); } catch (e) {} renderTitle(); }));
   const sndBtn = $('btn-snd');
   const showSnd = () => { sndBtn.textContent = Snd.muted ? '🔇' : '🔊'; sndBtn.setAttribute('aria-label', Snd.muted ? 'おとを だす' : 'おとを けす'); };

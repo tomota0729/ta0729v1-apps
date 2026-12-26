@@ -5,15 +5,19 @@ const $ = id => document.getElementById(id);
 // ---- 設定 ----
 const OPS = [
   { id: 'add', name: 'たし算', sym: '＋' },
-  { id: 'sub', name: 'ひき算', sym: '−' }
+  { id: 'sub', name: 'ひき算', sym: '−' },
+  { id: 'mul', name: 'かけ算', sym: '×' }
 ];
-const LEVELS = [1, 2];
 const LEVEL_DESC = {
-  add: { 1: '1けた ＋ 1けた', 2: 'くり上がり（10〜19 ＋ 1けた）' },
-  sub: { 1: '1けた − 1けた', 2: 'くり下がり（10〜19 − 1けた）' }
+  add: { 1: '1けた ＋ 1けた', 2: 'くり上がり（8＋5）', 3: '2けた＋1けた くり上がり（27＋8）', 4: '2けた＋2けた（36＋47）' },
+  sub: { 1: '1けた − 1けた', 2: 'くり下がり（13−5）', 3: '2けた−1けた くり下がり（32−5）', 4: '2けた−2けた（72−38）' },
+  mul: { 1: 'くく 2〜5の だん', 2: 'くく 6〜9の だん', 3: 'くく ぜんぶ' }
 };
+const ANY_DESC = { 1: '1けた どうし', 2: 'くり上がり・くり下がり', 3: '2けた と 1けた', 4: '2けた どうし' };
+const levelsFor = op => Object.keys(LEVEL_DESC[op || 'add']).map(Number);
 const COUNTS = [10, 20, 30];
-const TIME_MS = 3000;   // 3秒で自動×
+// こたえる じかん（2けたの けいさんは ながめ）
+const timeMs = () => (G.op !== 'mul' && G.level === 4 ? 6000 : G.op !== 'mul' && G.level === 3 ? 4000 : 3000);
 
 // ---- 状態 ----
 let G = {
@@ -72,9 +76,9 @@ function startTimer() {
   fill.style.transition = 'none';
   fill.style.width = '100%';
   void fill.offsetWidth;
-  fill.style.transition = `width ${TIME_MS}ms linear`;
+  fill.style.transition = `width ${timeMs()}ms linear`;
   fill.style.width = '0%';
-  timerId = setTimeout(onTimeout, TIME_MS);
+  timerId = setTimeout(onTimeout, timeMs());
 }
 function stopTimer() {
   if (timerId) { clearTimeout(timerId); timerId = null; }
@@ -92,14 +96,14 @@ function buildTop() {
     const b = document.createElement('button');
     b.className = 'op-btn' + (G.op === o.id ? ' on' : '');
     b.textContent = `${o.name} ${o.sym}`;
-    b.addEventListener('click', () => { G.op = o.id; buildTop(); refreshStart(); });
+    b.addEventListener('click', () => { G.op = o.id; if (G.level && !levelsFor(G.op).includes(G.level)) G.level = null; buildTop(); refreshStart(); });
     opRow.appendChild(b);
   });
 
   const list = $('levelList');
   list.innerHTML = '';
-  LEVELS.forEach(lv => {
-    const desc = G.op ? LEVEL_DESC[G.op][lv] : (lv === 1 ? '1けた どうし' : 'くり上がり・くり下がり（10〜19）');
+  levelsFor(G.op).forEach(lv => {
+    const desc = G.op ? LEVEL_DESC[G.op][lv] : ANY_DESC[lv];
     const btn = document.createElement('button');
     btn.className = 'level-btn' + (G.level === lv ? ' on' : '');
     btn.innerHTML = `<span class="level-name">レベル${lv}</span><span class="level-desc">${desc}</span>`;
@@ -124,15 +128,23 @@ function rnd(min, max) { return Math.floor(Math.random() * (max - min + 1)) + mi
 
 function makeProblem(op, level) {
   let a, b, ans, sym;
-  if (op === 'add') {
+  if (op === 'mul') {
+    sym = '×';
+    a = level === 1 ? rnd(2, 5) : level === 2 ? rnd(6, 9) : rnd(1, 9); b = rnd(1, 9);
+    ans = a * b;
+  } else if (op === 'add') {
     sym = '＋';
     if (level === 1) { a = rnd(1, 9); b = rnd(1, 9); }
-    else { do { a = rnd(10, 19); b = rnd(1, 9); } while ((a % 10) + b < 10); } // くり上がり必須
+    else if (level === 2) { do { a = rnd(2, 9); b = rnd(2, 9); } while (a + b < 11); }                 // くり上がり（1けた＋1けた）
+    else if (level === 3) { do { a = rnd(11, 89); b = rnd(2, 9); } while ((a % 10) + b < 10 || a + b > 99); }  // 2けた＋1けた くり上がり
+    else { do { a = rnd(10, 89); b = rnd(10, 89); } while (a + b > 99); }                              // 2けた＋2けた（99まで）
     ans = a + b;
   } else {
     sym = '−';
     if (level === 1) { a = rnd(1, 9); b = rnd(1, 9); if (b > a) { const t = a; a = b; b = t; } } // a≥b
-    else { do { a = rnd(10, 19); b = rnd(1, 9); } while ((a % 10) >= b); } // くり下がり必須
+    else if (level === 2) { do { a = rnd(10, 19); b = rnd(1, 9); } while ((a % 10) >= b); }            // くり下がり（十いくつ−1けた）
+    else if (level === 3) { do { a = rnd(20, 99); b = rnd(2, 9); } while ((a % 10) >= b); }            // 2けた−1けた くり下がり
+    else { do { a = rnd(20, 99); b = rnd(10, 89); } while (b >= a); }                                  // 2けた−2けた
     ans = a - b;
   }
   return { a, b, sym, ans, text: `${a} ${sym} ${b}` };
@@ -161,7 +173,12 @@ function shuffle(arr) {
 }
 
 // 正解に“それとなく似た”3択。答えの「大小の位置」も「ボタン位置」も均等（中央に寄らない）。
-function makeChoices(ans) {
+function makeChoices(ans, p) {
+  if (p && p.sym === '×') {
+    const near = shuffle([p.a * (p.b + 1), p.a * (p.b - 1), (p.a + 1) * p.b, (p.a - 1) * p.b, ans + 1, ans - 1])
+      .filter(v => v > 0 && v !== ans).filter((v, k, arr) => arr.indexOf(v) === k).slice(0, 2);
+    return shuffle([ans, ...near]);
+  }
   const [g1, g2] = shuffle([1, 2, 3]).slice(0, 2);   // 異なる2つの差（±3以内）
   const rank = Math.floor(Math.random() * 3);        // 0=最小 / 1=中間 / 2=最大 を均等に
   let vals;
@@ -203,7 +220,7 @@ function showCard() {
   $('progress').textContent = `もんだい ${G.idx + 1} / ${G.deck.length}`;
   $('problem').innerHTML = `${p.a} <span class="plus">${p.sym}</span> ${p.b}`;
   clearFeedback();
-  renderChoices(makeChoices(p.ans));
+  renderChoices(makeChoices(p.ans, p));
   startTimer();
 }
 

@@ -294,3 +294,6 @@ body {
 
 /* おとの ボタン（🏠 の よこ） */
 .snd { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 60px; z-index: 30; }
+
+/* なんいどの せつめい（えらんだ レベルの 中身） */
+#title .lvdesc { margin: -2px 0 0; text-align: center; color: #FFE9A8; font-weight: 800; font-size: clamp(12px, 1.9vh, 15px); min-height: 1.2em; }
