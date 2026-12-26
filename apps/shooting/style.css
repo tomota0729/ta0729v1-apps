@@ -244,3 +244,5 @@ body.playing #appHeader { display: none; }
   .grade-grid { grid-template-columns: repeat(2, 1fr); }
   .app-title { font-size: 1.2rem; }
 }
+
+.hud-power { font-size: .95rem; font-weight: 700; letter-spacing: 1px; text-shadow: 0 0 8px currentColor; }
